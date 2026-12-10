@@ -1,0 +1,37 @@
+"""YouTube: no Data API key on the box, so yt-dlp channel search (sp=EgIQAg== = channels filter)."""
+import json, os, re, subprocess, urllib.parse
+from common import Record, CACHE, ROOT
+NAME = "youtube"
+YTDLP = os.path.join(ROOT, "venv/bin/yt-dlp")
+QUERIES = [("indie game studio devlog", "game"), ("game studio developer diary", "game"), ("indie studio our new game trailer", "game"),
+           ("game development studio postmortem", "game"), ("software development agency", "non-game"),
+           ("managed IT services company", "non-game")]
+STUDIO = re.compile(r"\b(studio|studios|games|game dev|developer|interactive|entertainment|agency|company|we are|our team)\b", re.I)
+SOLO = re.compile(r"\b(i'm a|i am a|my name is|hobby|tutorial|beginner)\b", re.I)
+
+def fetch(limit=40, **kw):
+    out, seen = [], set()
+    per = max(5, limit // len(QUERIES) + 3)
+    for q, seg in QUERIES:
+        url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote_plus(q) + "&sp=EgIQAg%253D%253D"
+        cp = os.path.join(CACHE, "yt_" + re.sub(r"\W+", "_", q) + f"_{per}.json")
+        if os.path.exists(cp): data = json.load(open(cp))
+        else:
+            try:
+                r = subprocess.run([YTDLP, "--flat-playlist", "-J", "--playlist-end", str(per), url], capture_output=True, text=True, timeout=120)
+                data = json.loads(r.stdout); json.dump(data, open(cp, "w"))
+            except Exception as e:
+                print("  yt-dlp", q, e); continue
+        for e in data.get("entries", []):
+            cid = e.get("id")
+            if not cid or cid in seen: continue
+            seen.add(cid)
+            desc = e.get("description") or ""
+            if not STUDIO.search(e.get("title", "") + " " + desc) or SOLO.search(desc): continue
+            subs = e.get("channel_follower_count") or 0
+            out.append(Record(company=e.get("title", ""), platform="youtube", signal_type="presence", segment=seg,
+                industry="games" if seg == "game" else ("it/msp" if "IT" in q else "software agency"),
+                signal_detail=f"{subs:,} subscribers; {desc[:160]}", url=e.get("url", ""), source="yt-dlp",
+                metrics={"subscribers": subs}))
+            if len(out) >= limit: return out
+    return out

@@ -1,0 +1,27 @@
+# outputs, caches and scraped data (never commit leads)
+out_leads/
+cache/
+selectors/*.json
+!selectors/itch_browse.json
+seeds/*.json
+*.csv
+*.jsonl
+raw/
+*.log
+# secrets / env
+.env
+.env.*
+*.key
+*.token
+.secrets/
+**/.secrets/
+# local envs, vendored tools, browser profiles
+venv/
+.venv/
+vendor_*/
+browser_agent_profile/
+node_modules/
+__pycache__/
+*.pyc
+smoke.py
+ds_test.py

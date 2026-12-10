@@ -1,0 +1,23 @@
+"""Stub adapters: documented but not wired (blocked, needs login/connector, or paid). Each returns []."""
+NOTES = {
+ "x": "Use the x MCP connector manually (search_posts_recent: 'studio closing', 'shutting down our studio', 'selling our game IP'); not callable from the engine.",
+ "producthunt": "producthunt MCP connector (sunset/shut-down products); call manually, write CSV to seeds/ for ingest.",
+ "discord": "Needs a bot token + server invites; public game-dev servers forbid scraping. Not wired.",
+ "clutch": "clutch.co returns a Cloudflare challenge (403) to curl; try browser_agent or Bright Data (last resort).",
+ "goodfirms": "Cloudflare-protected like Clutch; same fallback.",
+ "tigsource": "forums.tigsource.com: Cloudflare 403 from the box. browser_agent fallback.",
+ "indiedb_moddb": "indiedb.com/moddb.com company pages + RSS: Cloudflare 403. browser_agent fallback.",
+ "gamedev_net": "gamedev.net/classifieds 404 (section retired); forums need JS.",
+ "bizbuysell": "Akamai 403 to curl.",
+ "acquire_com": "Listings require a free buyer login (no scraping of gated pages without Sam's OK).",
+ "flippa": "Search page is JS-rendered (no listing JSON in HTML); browser_agent fallback possible.",
+ "microns_empireflippers": "Public pages load (200) but listings are JS/gated; to do via browser_agent.",
+ "craigslist": "Business-for-sale (/bfs) is per-city and blocks bots; low B2B fit.",
+ "layoffs_fyi": "Data is an embedded Airtable share (shroKsHx3SdYYOzeh); CSV export needs a browser session.",
+ "warn_notices": "layoffdata.com / warntracker.com aggregate US WARN; free tier needs sign-up. State CSVs (CA EDD, WA ESD, TX TWC) are a free next step.",
+ "asic_au": "insolvencynotices.asic.gov.au returns 202 bot challenge; needs browser_agent.",
+ "google_play_appstore": "Play developer pages need exact dev id; App Store via iTunes Search API (free) is a good next adapter for stale apps.",
+ "g2_capterra": "Cloudflare/Datadome protected; skip or browser_agent.",
+ "google_maps": "gosom/google-maps-scraper (Go, Docker) for local IT/MSP/agency firms by city; heavy but free; needs proxies at scale.",
+ "trade_associations": "UKIE, TIGA, IGDA chapters, ESA member lists: mostly static HTML; add per-site parsers on demand.",
+}

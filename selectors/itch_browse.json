@@ -1,0 +1,22 @@
+{
+ "name": "itch_browse",
+ "baseSelector": "div.game_cell",
+ "fields": [
+  {
+   "name": "title",
+   "selector": ".game_title a",
+   "type": "text"
+  },
+  {
+   "name": "author",
+   "selector": ".game_author a",
+   "type": "text"
+  },
+  {
+   "name": "author_url",
+   "selector": ".game_author a",
+   "type": "attribute",
+   "attribute": "href"
+  }
+ ]
+}
