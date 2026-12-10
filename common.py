@@ -8,8 +8,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(ROOT, "cache")
 os.makedirs(CACHE, exist_ok=True)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
-FIELDS = ["company", "website", "platform", "segment", "industry", "signal_type", "signal_detail",
-          "url", "country", "contact_names", "contact_emails", "timestamp", "source"]
+FIELDS = ["company", "website", "platform", "segment", "industry", "data_type", "signal_type", "signal_detail",
+          "url", "country", "contact_names", "contact_emails", "timestamp", "source", "listing_title"]
 
 @dataclass
 class Record:
@@ -24,14 +24,34 @@ class Record:
     contact_emails: str = ""  # only emails published on the company's own domain
     segment: str = "game"     # game | non-game
     industry: str = "games"
+    data_type: str = ""       # game | mobile_app | 3d_assets | video | podcast | codebase | books_comics | elearning | operational
     timestamp: str = ""
     source: str = ""
+    listing_title: str = ""   # title of the listing (app / game / show / package / notice) when the adapter knows it
     metrics: dict = field(default_factory=dict)  # numeric hints for scoring (reviews, titles, years_since_release...)
     def row(self):
         d = asdict(self); m = d.pop("metrics")
         d["metrics"] = json.dumps(m, separators=(",", ":"))
         d["timestamp"] = d["timestamp"] or now()
         return d
+
+DATA_TYPE_BY_PLATFORM = {"steam": "game", "itch.io": "game", "gamenews": "game", "gog": "game", "platform_studios_ranked": "game",
+    "youtube": "video", "podcasts": "podcast", "app_store": "mobile_app", "google_play": "mobile_app", "sketchfab": "3d_assets",
+    "github": "codebase", "npm": "codebase", "hackernews": "codebase", "openlibrary": "books_comics", "uk_gazette": "operational",
+    "roundup": "operational", "musicbrainz": "music_label", "bandcamp": "music_label"}
+def data_type_for(platform, segment):
+    p = platform.split(":")[0]
+    return DATA_TYPE_BY_PLATFORM.get(p, "game" if segment == "game" else "operational")
+
+def years_since(iso):
+    """Years since an ISO-ish date string; None if unparseable."""
+    import datetime as _dt
+    try:
+        d = _dt.datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        if d.tzinfo is None: d = d.replace(tzinfo=_dt.timezone.utc)
+        return round((_dt.datetime.now(_dt.timezone.utc) - d).days / 365.25, 2)
+    except Exception:
+        return None
 
 def now():
     return dt.datetime.now().astimezone().isoformat(timespec="seconds")
@@ -159,6 +179,12 @@ FIRECRAWL_LOCAL = os.environ.get("FIRECRAWL_LOCAL_URL", "")   # e.g. http://127.
 def fetch_page(url, ttl_h=24 * 7, timeout=30):
     """Return (status, html_or_markdown). Uses Firecrawl Local /v2/scrape when FIRECRAWL_LOCAL_URL is set (JS rendering via
     local Chrome, nothing sent to Firecrawl Cloud when FIRECRAWL_CLOUD=off); otherwise cached requests."""
+    if os.environ.get("USE_CRAWL4AI") == "1":
+        try:
+            import crawl4ai_client
+            d = crawl4ai_client.render(url, ttl_h=ttl_h, timeout=timeout); return d["status"], d["html"]
+        except Exception as e:
+            print("  crawl4ai fallback:", str(e)[:80])
     if FIRECRAWL_LOCAL:
         key = hashlib.sha1(("fc:" + url).encode()).hexdigest(); p = os.path.join(CACHE, key)
         if os.path.exists(p) and time.time() - os.path.getmtime(p) < ttl_h * 3600:

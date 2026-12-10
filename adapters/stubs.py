@@ -20,4 +20,13 @@ NOTES = {
  "g2_capterra": "Cloudflare/Datadome protected; skip or browser_agent.",
  "google_maps": "gosom/google-maps-scraper (Go, Docker) for local IT/MSP/agency firms by city; heavy but free; needs proxies at scale.",
  "trade_associations": "UKIE, TIGA, IGDA chapters, ESA member lists: mostly static HTML; add per-site parsers on demand.",
+
+ "unity_asset_store": "Publisher pages (assetstore.unity.com/publishers/<id>) return HTML with package links; search/listing is a JS GraphQL API. Next step: DeepScrape cssSchema per publisher page + publisher id sweep.",
+ "fab": "fab.com is a JS app (Epic); crawl4ai_client.render() renders seller pages (tested on /sellers/Quixel) -> next step: seller discovery from rendered category pages.",
+ "turbosquid": "403 bot wall to curl.",
+ "pypi_abandoned": "PyPI has no search API (XML-RPC search disabled); next step: BigQuery public dataset or deps.dev per-org lookups seeded from GitHub archived orgs.",
+ "producthunt_dead": "Use the producthunt MCP connector manually (posts with dead websites); G2 is Cloudflare-blocked.",
+ "udemy_instructors": "Udemy API returns 403 (affiliate API retired); instructor pages are JS. Stub.",
+ "discogs_labels": "Discogs API now returns 401 without a token (even /labels/<id>); free monthly XML dumps (data.discogs.com, labels ~100MB gz) are keyless -> next step: periodic dump ingest for label release counts.",
+ "podcastindex": "Needs an API key + secret (free signup) -> not keyless; Apple Podcasts search used instead.",
 }

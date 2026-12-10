@@ -8,7 +8,8 @@ NAME = "itch"
 PAGES = ["https://itch.io/games/top-sellers", "https://itch.io/games/top-rated", "https://itch.io/games/featured",
          "https://itch.io/games/price-paid/top-sellers"]
 
-def fetch(limit=40, pages=2, **kw):
+def fetch(limit=40, pages=None, **kw):
+    pages = pages or max(2, min(10, limit // 40))
     by = collections.defaultdict(lambda: {"games": [], "genres": set(), "url": ""})
     for base in PAGES:
         for p in range(1, pages + 1):

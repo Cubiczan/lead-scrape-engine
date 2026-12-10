@@ -30,17 +30,32 @@ score_distress (0-40), score_exclusivity (0-20; unknown=10), score_total, first_
 |---|---|---|
 | steam | working | SteamSpy `all` pages (reuses `/workspace/pipeline/steam-sentiment/raw`, read-only) + store `appdetails` (website, release date, publisher). Distress = no release in 2+ years or <70% positive. |
 | reddit | working (seeded) | Subreddit `new.rss` (Reddit throttles this box: circuit-breaks after 2 failures) + `seeds/reddit_serp.json` from Brave/Exa `site:reddit.com` searches. PullPush dropped (refuses agent scraping). |
-| youtube | working | yt-dlp channel search (no YouTube Data API key on the box). |
+| youtube | working | yt-dlp channel search (no YouTube Data API key on the box) + channel uploads RSS for last-upload date; `dormant` if no upload in 1+ year. |
 | itch | working | itch.io browse pages; optional DeepScrape path with `USE_DEEPSCRAPE=1`. |
 | hackernews | working | HN Algolia API: shutting down / sunsetting / layoffs / acquired. |
 | uk_gazette | working | The Gazette insolvency Atom feed (administrations, liquidations) by industry keyword; UK. Headcount not in notices. |
-| github_archived | working | GitHub search: org-owned repos archived in the last year (unauthenticated, polite). |
+| github_archived | working | GitHub search: org-owned repos archived (game, sdk, fintech, edtech, iOS/Android, API-client, logistics topics; unauthenticated, polite). |
 | gamenews | working | GamesIndustry.biz + Game Developer RSS: closures, layoffs, sales. |
 | roundup_miner | working (seeded SERP) | StanSadokov technique: "top/best X in Y" roundup pages -> every linked company -> company site -> published contacts. SERP from `seeds/roundup_serp.json` (Brave/Exa connectors). |
 | platforms | stub-ingest | Reads console/other-store CSVs from `/workspace/pipeline/steam-sentiment/platforms/` (other job) + `gog_raw.json`. |
+| app_store | working | iTunes Search + Lookup API (free, keyless): seller → all iOS apps, ratings, newest version date; dormant = no update 2+ yrs or avg < 3. |
+| google_play | working | Play search + app detail HTML (polite): developer, published support email, website, downloads, last update. Big tech filtered. |
+| podcasts | working | Apple Podcasts search API: shows grouped by network; episodes; dormant = no episode 1+ yr. Big media networks filtered. (Podcast Index needs a key → stub.) |
+| sketchfab | working | Sketchfab v3 API: 3D-asset owner accounts (models, followers, website, last model date). |
+| npm_abandoned | working | npm registry search: company-scoped packages whose last publish is 2+ yrs old with a company homepage. |
+| openlibrary_publishers | working | Open Library search.json by subject (comics, manga, RPG, picture books, study guides…): small/micro publishers, title counts, latest title year. Big houses/imprints filtered. |
+| music_labels | working | MusicBrainz labels API (keyless, 1 req/s): country, active/ended, release count, releases in last 2 yrs, homepage + Bandcamp URL; Bandcamp `/music` page count. Discogs API needs auth now → stub (dumps noted). |
 | site_watch | working | Change tracking on previous leads' homepages: dead site, 404/410, parked/for-sale domain, closure text, sharp content change. |
 | browser_agent | optional | jev-ultrafast (Browser Use x TypeSafe Jev) on an isolated headless Chrome for JS-heavy pages. |
 | stubs.py | notes | X, Product Hunt, Discord, Clutch, GoodFirms, TIGSource, IndieDB/ModDB, GameDev.net, BizBuySell, Acquire, Flippa, Microns/Empire Flippers, Craigslist, layoffs.fyi, WARN, ASIC, Google Play/App Store, G2/Capterra, Google Maps, trade associations. |
+
+### Data types (`data_type` column)
+`game`, `video`, `podcast`, `mobile_app`, `3d_assets`, `codebase`, `books_comics`, `music_label`, `operational` (non-game firms: insolvencies, MSPs, agencies, research).
+Ranking = richness (catalogue size, reviews/ratings, downloads, episodes, archive length) + distress (insolvency, closure, sale, layoffs, **dormant**)
++ exclusivity (on-marketplace unknown). Deliberately **not built**: data-marketplace sellers (Kaggle, Hugging Face, AWS Data Exchange).
+
+Stubs with notes (in `adapters/stubs.py`): Unity Asset Store (publisher pages need a parser), Fab (JS app), TurboSquid (403), PyPI (no search API),
+Discogs (API 401; monthly dumps are keyless), Product Hunt dead listings (use the MCP connector manually), G2 (blocked), Udemy instructors (API 403), Podcast Index (needs key).
 
 ## Exclusions and dedupe
 
@@ -77,6 +92,13 @@ git clone https://github.com/browser-use/jev-ultrafast vendor_jev-ultrafast && (
 Starts its own headless Chrome on port 9333 with its own profile. Reads the TypeSafe key from `/home/box/.secrets/typesafe.key`.
 Jev bills $0.042 per million input tokens (output free); a short task measured ~9k tokens = ~$0.0004.
 
+### Crawl4AI (optional JS renderer)
+`pip install crawl4ai` + `python -m playwright install chromium` (done in `venv/`). `USE_CRAWL4AI=1` makes `common.fetch_page()` render
+through Crawl4AI (Playwright, full-page scroll, Markdown + HTML, nav/footer stripped) before Firecrawl Local / plain HTTP.
+Quick test: `venv/bin/python crawl4ai_client.py https://www.fab.com/sellers/Quixel` (renders the Fab seller grid, which plain HTTP can't).
+Intended for Google Play developer pages, Sketchfab, Bandcamp, Fab, Unity Asset Store and Product Hunt; Fab/Unity/Product Hunt
+adapters are still stubs that should use `crawl4ai_client.render()`.
+
 ## Secrets
 
 No keys in this repo. Scripts read keys from `/home/box/.secrets/*` (mode 600) or env vars, and never print them.
@@ -86,6 +108,6 @@ No keys in this repo. Scripts read keys from `/home/box/.secrets/*` (mode 600) o
 ```bash
 crontab -e
 # 06:15 local every day; logs in out_leads/
-15 6 * * * cd /workspace/pipeline/scrape-engine && venv/bin/python engine.py --sources steam,youtube,itch,hackernews,uk_gazette,github_archived,gamenews,platforms,site_watch --limit 60 >> out_leads/cron.log 2>&1
+15 6 * * * cd /workspace/pipeline/scrape-engine && venv/bin/python engine.py --sources steam,youtube,itch,hackernews,uk_gazette,github_archived,gamenews,platforms,app_store,google_play,podcasts,sketchfab,npm_abandoned,openlibrary_publishers,music_labels,site_watch --limit 60 >> out_leads/cron.log 2>&1
 ```
 Seeded sources (reddit, roundup_miner) need fresh connector searches; run them from an agent routine that refreshes `seeds/` first.

@@ -11,7 +11,8 @@ KEYWORDS = {"software": "software", "computer programming": "software", "informa
             "architect": "engineering", "telecommunications": "telecom", "recruitment": "staffing"}
 NOTICE_OK = re.compile(r"Appointment of Administrators|Appointment of Liquidators|Resolutions for Winding-up|Winding-Up Orders|Administrator", re.I)
 
-def fetch(limit=60, days=45, **kw):
+def fetch(limit=60, days=None, **kw):
+    days = days or (180 if limit > 100 else 45)
     start = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     out, seen = [], set()
     per = max(10, limit // len(KEYWORDS) + 5)
