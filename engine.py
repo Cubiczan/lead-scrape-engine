@@ -5,7 +5,7 @@ Writes out_leads/leads_merged.csv (+ out_leads/raw_<source>.csv, out_leads/exclu
 Contacts nobody. Read-only on other jobs' folders."""
 import argparse, csv, importlib, json, os, sys, time, traceback, collections, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (Record, FIELDS, data_type_for, ROOT, domain, norm_name, EU_EEA, country_from_domain, load_existing_leads, exclusion_reason, now)
+from common import (Record, iso_country, FIELDS, data_type_for, ROOT, domain, norm_name, EU_EEA, country_from_domain, load_existing_leads, exclusion_reason, now)
 OUT = os.path.join(ROOT, "out_leads"); os.makedirs(OUT, exist_ok=True)
 ALL = ["steam", "reddit", "youtube", "itch", "hackernews", "uk_gazette", "github_archived", "gamenews", "roundup_miner", "platforms",
        "app_store", "google_play", "podcasts", "sketchfab", "npm_abandoned", "openlibrary_publishers", "music_labels", "site_watch"]
@@ -77,14 +77,16 @@ def main():
         if not k: continue
         g = groups.setdefault(k, {"company": r.company, "website": "", "platforms": set(), "signal_types": set(), "details": [],
               "urls": [], "country": "", "contact_names": set(), "contact_emails": set(), "segment": r.segment, "industry": r.industry,
-              "metrics": collections.Counter(), "first_seen": r.timestamp, "on_data_marketplace": "unknown", "data_types": set(), "sources": set(), "listing_url": r.url, "listing_title": r.listing_title or r.company})
+              "metrics": collections.Counter(), "first_seen": r.timestamp, "on_data_marketplace": "unknown", "data_types": set(), "sources": set(), "listing_url": "", "listing_title": ""})
         if d: key_by_dom[d] = k
         if n: key_by_name[n] = k
         g["website"] = g["website"] or r.website; g["platforms"].add(r.platform.split(":")[0]); g["signal_types"].add(r.signal_type)
         g["details"].append(f"[{r.platform}] {r.signal_detail}"); g["urls"].append(r.url)
+        if r.url and not g["listing_url"]: g["listing_url"] = r.url
+        if r.listing_title and not g["listing_title"]: g["listing_title"] = r.listing_title
         g["data_types"].add(r.data_type or data_type_for(r.platform, r.segment))
         g["sources"].add(f"{getattr(r, '_adapter', '') or r.platform.split(':')[0]}:{r.source}" if r.source else (getattr(r, '_adapter', '') or r.platform))
-        g["country"] = g["country"] or r.country or country_from_domain(d)
+        g["country"] = iso_country(g["country"] or r.country or country_from_domain(d))
         g["contact_names"].update(x for x in r.contact_names.split("; ") if x); g["contact_emails"].update(x for x in r.contact_emails.split("; ") if x)
         if r.segment == "non-game": g["segment"], g["industry"] = "non-game", r.industry
         if "big_publisher" in r.metrics: g["big_publisher"] = True
@@ -97,7 +99,7 @@ def main():
         rows.append({"data_type": ",".join(sorted(g["data_types"])), "source": ",".join(sorted(g["sources"])),
             "company": g["company"], "domain": domain(g["website"]), "website": g["website"], "country": g["country"],
             "eu_eea": "yes" if g["country"] in EU_EEA else ("unknown" if not g["country"] else "no"),
-            "listing_url": g["listing_url"] or next((u for u in g["urls"] if u), ""), "listing_title": g["listing_title"],
+            "listing_url": g["listing_url"] or next((u for u in g["urls"] if u), ""), "listing_title": g["listing_title"] or g["company"],
             "contact_names": "; ".join(sorted(g["contact_names"])), "contact_emails": emails,
             "email_status": "unverified" if emails else "none",
             "signals": ",".join(sorted(g["signal_types"])) + " :: " + " | ".join(g["details"])[:600],

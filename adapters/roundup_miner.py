@@ -75,7 +75,7 @@ def fetch(limit=40, contacts=15, **kw):
             for d, label in _companies_from_roundup(u):
                 if d in seen: continue
                 seen.add(d)
-                out.append(Record(company=label, website="https://" + d, platform="roundup", signal_type="presence",
+                out.append(Record(company=label, listing_title=label, website="https://" + d, platform="roundup", signal_type="presence",
                     segment=job.get("segment", "game"), industry=job.get("industry", "games"), url=u,
                     country=country_from_domain(d), signal_detail=f"listed in roundup for '{job['query']}'",
                     source="serp:" + ("firecrawl" if os.environ.get("FIRECRAWL_API_URL") else "seeds")))

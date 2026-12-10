@@ -36,7 +36,7 @@ def fetch(limit=60, days=None, **kw):
             seen.add(name)
             link = (re.search(r'<link href="(https://www.thegazette.co.uk/notice/\d+)"', e) or [None, ""])[1]
             pub = (re.search(r"<published>(.*?)</published>", e) or [None, ""])[1]
-            out.append(Record(company=name.strip(), platform="uk_gazette", signal_type="insolvency", segment="game" if ind == "games" else "non-game",
+            out.append(Record(company=name.strip(), listing_title=name.strip() + " (insolvency notice)", platform="uk_gazette", signal_type="insolvency", segment="game" if ind == "games" else "non-game",
                 industry=ind, country="GB", url=link, timestamp=pub,
                 signal_detail=f"{cat}; nature of business: {nob or '?'}; company no. {num or '?'}; staff unknown (check 40+)",
                 website="", source="gazette atom", metrics={"company_number": num}))

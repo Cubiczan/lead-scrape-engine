@@ -61,7 +61,7 @@ def fetch(limit=40, extra_pages=0, **kw):
         if pubs: detail += f"; publisher {pubs}"
         if years and years >= 2: sig = "distress"; detail += f"; no new release in {years}y"
         if ratio < 0.70: sig = "distress"; detail += "; mixed/negative sentiment"
-        out.append(Record(company=dev, platform="steam", signal_type=sig, signal_detail=detail, website=website,
+        out.append(Record(company=dev, listing_title=latest.get("name",""), platform="steam", signal_type=sig, signal_detail=detail, website=website,
             url=f"https://store.steampowered.com/app/{latest['appid']}", country=country_from_domain(dom),
             source="steamspy+appdetails", metrics={"titles": len(L), "reviews": tot, "pos_ratio": round(ratio, 3),
             "years_since_release": years, **({"big_publisher": 1} if bigpub else {})}))

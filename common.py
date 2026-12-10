@@ -35,10 +35,23 @@ class Record:
         d["timestamp"] = d["timestamp"] or now()
         return d
 
-DATA_TYPE_BY_PLATFORM = {"steam": "game", "itch.io": "game", "gamenews": "game", "gog": "game", "platform_studios_ranked": "game",
+DATA_TYPE_BY_PLATFORM = {"steam": "game", "itch.io": "game", "gamenews": "game", "gog": "game", "platform_studios_ranked": "game", "platform_studios_enriched": "game", "platform_studios_ranked_all": "game", "reddit": "game",
     "youtube": "video", "podcasts": "podcast", "app_store": "mobile_app", "google_play": "mobile_app", "sketchfab": "3d_assets",
     "github": "codebase", "npm": "codebase", "hackernews": "codebase", "openlibrary": "books_comics", "uk_gazette": "operational",
     "roundup": "operational", "musicbrainz": "music_label", "bandcamp": "music_label"}
+COUNTRY_ISO = {"united states":"US","usa":"US","united states of america":"US","united kingdom":"GB","uk":"GB","england":"GB","scotland":"GB","wales":"GB",
+    "japan":"JP","poland":"PL","canada":"CA","germany":"DE","france":"FR","sweden":"SE","spain":"ES","australia":"AU","netherlands":"NL","italy":"IT",
+    "china":"CN","cyprus":"CY","finland":"FI","brazil":"BR","ukraine":"UA","south korea":"KR","korea":"KR","new zealand":"NZ","russia":"RU","belgium":"BE",
+    "denmark":"DK","czech republic":"CZ","czechia":"CZ","ireland":"IE","argentina":"AR","mexico":"MX","turkey":"TR","slovakia":"SK","switzerland":"CH",
+    "israel":"IL","romania":"RO","singapore":"SG","hungary":"HU","norway":"NO","india":"IN","indonesia":"ID","serbia":"RS","south africa":"ZA",
+    "portugal":"PT","estonia":"EE","taiwan":"TW","bulgaria":"BG","armenia":"AM","chile":"CL","thailand":"TH","hong kong":"HK","greece":"GR","austria":"AT",
+    "slovenia":"SI","georgia":"GE","united arab emirates":"AE","malaysia":"MY","venezuela":"VE","malta":"MT","philippines":"PH","croatia":"HR","latvia":"LV",
+    "pakistan":"PK","lithuania":"LT","kazakhstan":"KZ","iceland":"IS","luxembourg":"LU","belarus":"BY","vietnam":"VN","colombia":"CO","peru":"PE","egypt":"EG"}
+def iso_country(c):
+    c = (c or "").strip()
+    if len(c) == 2: return c.upper()
+    return COUNTRY_ISO.get(c.lower(), c)
+
 def data_type_for(platform, segment):
     p = platform.split(":")[0]
     return DATA_TYPE_BY_PLATFORM.get(p, "game" if segment == "game" else "operational")

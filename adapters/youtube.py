@@ -21,7 +21,7 @@ SOLO = re.compile(r"\b(i'm a|i am a|my name is|hobby|tutorial|beginner)\b", re.I
 
 def fetch(limit=40, **kw):
     out, seen = [], set()
-    per = max(5, limit // len(QUERIES) + 3)
+    per = min(max(5, limit // len(QUERIES) + 3), 100)   # yt search stops around ~100 channels per query
     for q, seg in QUERIES:
         url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote_plus(q) + "&sp=EgIQAg%253D%253D"
         cp = os.path.join(CACHE, "yt_" + re.sub(r"\W+", "_", q) + f"_{per}.json")
@@ -41,7 +41,7 @@ def fetch(limit=40, **kw):
             subs = e.get("channel_follower_count") or 0
             last, n = _last_upload(cid)
             yrs = years_since(last) if last else None
-            out.append(Record(company=e.get("title", ""), platform="youtube", signal_type="dormant" if (yrs or 0) >= 1 else "presence", segment=seg, data_type="video",
+            out.append(Record(company=e.get("title", ""), listing_title=e.get("title", ""), platform="youtube", signal_type="dormant" if (yrs or 0) >= 1 else "presence", segment=seg, data_type="video",
                 industry="games" if seg == "game" else ("it/msp" if "IT" in q else "software agency"),
                 signal_detail=f"{subs:,} subscribers; last upload {last[:10] or '?'}; {desc[:140]}", url=e.get("url", ""), source="yt-dlp+rss",
                 metrics={"subscribers": subs, "years_dormant": yrs}))

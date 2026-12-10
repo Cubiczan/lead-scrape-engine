@@ -6,11 +6,13 @@ TERMS = ["studio", "games", "3d scan", "archviz", "photogrammetry", "museum", "v
 def fetch(limit=40, **kw):
     users = {}
     for q in TERMS:
-        try: d = get("https://api.sketchfab.com/v3/search", {"type": "users", "q": q, "count": 24}, ttl_h=72, delay=1.5, as_json=True)
-        except Exception as e: print("  sketchfab", q, e); continue
-        for u in d.get("results", []):
-            if u.get("account") in ("basic",) and (u.get("followerCount", 0) < 200): continue
-            users[u["uid"]] = u
+        d = {}
+        for pg in range(4):
+            try: d = get("https://api.sketchfab.com/v3/search", {"type": "users", "q": q, "count": 24, "cursor": pg * 24} if pg else {"type": "users", "q": q, "count": 24}, ttl_h=72, delay=1.5, as_json=True)
+            except Exception as e: print("  sketchfab", q, e); break
+            for u in d.get("results", []):
+                if u.get("modelCount", 0) < 5 and u.get("followerCount", 0) < 50: continue
+                users[u["uid"]] = u
     ranked = sorted(users.values(), key=lambda u: -(u.get("modelCount", 0) + u.get("followerCount", 0) / 10))
     out = []
     for u in ranked[:limit]:
@@ -22,7 +24,7 @@ def fetch(limit=40, **kw):
             print("  sketchfab models", u.get("username"), e)
         yrs = years_since(last)
         web = u.get("website") or ""
-        out.append(Record(company=u.get("displayName") or u.get("username"), platform="sketchfab",
+        out.append(Record(company=u.get("displayName") or u.get("username"), listing_title=(u.get("displayName") or u.get("username")) + " (Sketchfab profile)", platform="sketchfab",
             signal_type="dormant" if (yrs or 0) >= 2 else "richness", segment="non-game", industry="3d assets", data_type="3d_assets",
             website=web, country=country_from_domain(domain(web)) or (u.get("country") or "").upper()[:2],
             url=u.get("profileUrl", f"https://sketchfab.com/{u.get('username')}"),

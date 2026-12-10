@@ -30,7 +30,7 @@ def fetch(limit=30, **kw):
             name = od.get("name") or login; web = od.get("blog") or ""; loc = od.get("location") or ""
         except Exception as e:
             print("  gh org", login, e)
-        out.append(Record(company=name, platform="github", signal_type="dormant", data_type="codebase", segment=x["seg"],
+        out.append(Record(company=name, listing_title=(x["repos"] or [""])[0], platform="github", signal_type="dormant", data_type="codebase", segment=x["seg"],
             industry="games" if x["seg"] == "game" else "software", website=web, url=f"https://github.com/{login}",
             country=country_from_domain(domain(web)), source="github search",
             signal_detail=f"archived repos: {', '.join(x['repos'][:4])} ({x['stars']} stars); location {loc or '?'}",

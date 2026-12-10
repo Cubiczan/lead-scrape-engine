@@ -13,9 +13,17 @@ def fetch(limit=200, **kw):
                 low = {k.lower(): v for k, v in row.items() if k}
                 comp = low.get("developer") or low.get("company") or low.get("studio") or ""
                 if not comp or AAA.search(comp): continue
+                web = low.get("website", "") or (("https://" + low["domain"]) if low.get("domain") else "")
+                det = low.get("signal_detail") or low.get("why") or low.get("title") or ""
+                if not det and low.get("titles_total"):
+                    det = f"{low.get('titles_total')} titles on {low.get('platforms','?')}; latest release {low.get('latest_release','?')}; ratings {low.get('ratings_total','?')}"
                 out.append(Record(company=comp, platform=low.get("platform") or os.path.basename(f).split(".")[0],
-                    signal_type=low.get("signal_type") or "presence", signal_detail=low.get("signal_detail") or low.get("title") or "",
-                    website=low.get("website", ""), url=low.get("url", ""), country=low.get("country", ""), source=os.path.basename(f)))
+                    signal_type=low.get("signal_type") or "presence", signal_detail=det, data_type="game",
+                    website=web, url=low.get("url", "") or low.get("listing_url", ""), listing_title=low.get("listing_title", ""),
+                    country=(low.get("country", "") or "").upper() if len(low.get("country", "") or "") == 2 else (low.get("country", "") or ""),
+                    contact_names=low.get("contact_name", ""),
+                    contact_emails="; ".join(dict.fromkeys(e for e in [low.get("contact_email", ""), low.get("studio_generic_email", "")] if e)),
+                    source=os.path.basename(f)))
     g = os.path.join(DIR, "gog_raw.json")
     if os.path.exists(g):
         by = collections.defaultdict(list)

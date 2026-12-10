@@ -57,6 +57,14 @@ Ranking = richness (catalogue size, reviews/ratings, downloads, episodes, archiv
 Stubs with notes (in `adapters/stubs.py`): Unity Asset Store (publisher pages need a parser), Fab (JS app), TurboSquid (403), PyPI (no search API),
 Discogs (API 401; monthly dumps are keyless), Product Hunt dead listings (use the MCP connector manually), G2 (blocked), Udemy instructors (API 403), Podcast Index (needs key).
 
+### Merged output columns (`out_leads/leads_merged.csv`)
+`data_type, source, company, domain, website, country, eu_eea, listing_url, listing_title, contact_names, contact_emails, email_status, signals, ...scores`.
+- `source` = `<adapter>:<method>` (e.g. `google_play:play html`, `music_labels:musicbrainz api+bandcamp`).
+- `contact_emails` = only emails already shown on the listing or published on the company's own site; `email_status` = `unverified` (or `none`).
+  The engine does not find or verify emails; Sales swarm does that.
+- Full-capacity runs in parallel, then merge:
+  `python engine.py --sources <group> --limit 3000 --no-merge` for each group, then `python engine.py --merge-raw`.
+
 ## Exclusions and dedupe
 
 `common.py` normalises domains and names (drops Ltd/Inc/Studios/Games etc.) and excludes:
@@ -111,3 +119,24 @@ crontab -e
 15 6 * * * cd /workspace/pipeline/scrape-engine && venv/bin/python engine.py --sources steam,youtube,itch,hackernews,uk_gazette,github_archived,gamenews,platforms,app_store,google_play,podcasts,sketchfab,npm_abandoned,openlibrary_publishers,music_labels,site_watch --limit 60 >> out_leads/cron.log 2>&1
 ```
 Seeded sources (reddit, roundup_miner) need fresh connector searches; run them from an agent routine that refreshes `seeds/` first.
+
+## PI-firm list and audit (pilot: TX, FL, CA, GA) - list and audit only
+
+Separate from the lead engine above (own outputs in `/workspace/pipeline/pi-firms/`, nothing written to `out_leads/`). It contacts nobody:
+read-only GETs of public pages, no forms, chats, calls or emails to firms, no accident/crash/police data. Method and fit_score formula:
+`/workspace/pipeline/pi-firms/methodology.md`.
+
+```bash
+cd /workspace/pipeline/scrape-engine
+python3 adapters/pi_firms.py findlaw --threads 8          # FindLaw PI city/county pages (FL_TAG=_b to run a parallel shard)
+python3 adapters/pi_firms.py superlawyers                 # Super Lawyers metros (needs Firecrawl Local on :3002)
+python3 adapters/pi_firms_maps.py                         # ingest Treg google.serp.maps result files saved under raw/treg_maps/
+python3 adapters/pi_firms.py sl_resolve --threads 2       # firm websites from Super Lawyers profiles
+python3 adapters/pi_firms_run.py build                    # dedupe on root domain -> out/firms_dedup.json
+python3 adapters/pi_firms_audit.py --threads 16           # site audit -> raw/audit.jsonl (resumable)
+python3 adapters/pi_firms_run.py contacts                 # fit score, decision-maker (Jev), email find + VeriMailX (resumable)
+python3 adapters/pi_firms_run.py export                   # pi_firms_pilot.csv + pi_firms_<ST>.csv
+```
+Modules: `pi_firms.py` (harvest), `pi_firms_maps.py` (Google Maps ingest), `pi_firms_build.py` (dedupe), `pi_firms_audit.py` (chat/CRM/ad/intake detection),
+`pi_firms_contacts.py` (decision-maker, MoltSets, VeriMailX), `pi_firms_score.py` (fit_score), `pi_firms_run.py` (driver and CSV export).
+Keys are read from mode-600 files in `/home/box/.secrets` and never printed.

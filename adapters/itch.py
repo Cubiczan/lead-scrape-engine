@@ -6,10 +6,15 @@ from bs4 import BeautifulSoup
 from common import Record, get
 NAME = "itch"
 PAGES = ["https://itch.io/games/top-sellers", "https://itch.io/games/top-rated", "https://itch.io/games/featured",
-         "https://itch.io/games/price-paid/top-sellers"]
+         "https://itch.io/games/price-paid/top-sellers",
+         "https://itch.io/games/newest", "https://itch.io/games/genre-action", "https://itch.io/games/genre-adventure",
+         "https://itch.io/games/genre-rpg", "https://itch.io/games/genre-strategy", "https://itch.io/games/genre-simulation",
+         "https://itch.io/games/genre-puzzle", "https://itch.io/games/genre-visual-novel", "https://itch.io/games/genre-horror",
+         "https://itch.io/games/genre-platformer", "https://itch.io/games/genre-shooter", "https://itch.io/games/genre-interactive-fiction",
+         "https://itch.io/games/tag-educational", "https://itch.io/games/genre-card-game"]
 
 def fetch(limit=40, pages=None, **kw):
-    pages = pages or max(2, min(10, limit // 40))
+    pages = pages or max(2, min(40, limit // 40))
     by = collections.defaultdict(lambda: {"games": [], "genres": set(), "url": ""})
     for base in PAGES:
         for p in range(1, pages + 1):
@@ -34,7 +39,7 @@ def fetch(limit=40, pages=None, **kw):
     ranked = sorted(by.items(), key=lambda kv: -len(kv[1]["games"]))
     out = []
     for name, d in ranked[:limit]:
-        out.append(Record(company=name, platform="itch.io", signal_type="presence", website=d["url"], url=d["url"],
+        out.append(Record(company=name, listing_title=(d["games"] or [""])[0], platform="itch.io", signal_type="presence", website=d["url"], url=d["url"],
             signal_detail=f"{len(d['games'])} games on itch.io charts: {', '.join(d['games'][:4])}; genres {', '.join(sorted(d['genres']))[:80]}",
             source="itch browse", metrics={"titles": len(d["games"])}))
     return out
